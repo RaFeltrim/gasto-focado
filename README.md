@@ -1,4 +1,54 @@
-# Welcome to your Lovable project
+# Controle de Gastos - Sistema de Verificação, Validação e Teste
+
+## Visão Geral
+
+Sistema de controle financeiro pessoal desenvolvido como projeto acadêmico para a disciplina de **Verificação, Validação e Teste de Software**. O projeto implementa as melhores práticas de VV&T com cobertura completa de testes automatizados.
+
+## 🎯 User Stories Implementadas
+
+### US-01: Registrar Nova Despesa
+- ✅ Validação robusta de campos obrigatórios
+- ✅ Verificação de integridade dos dados
+- ✅ Atualização automática de métricas
+
+### US-02: Categorização Customizável
+- ✅ Sistema hierárquico de categorias/subcategorias
+- ✅ Validação de integridade referencial
+
+### US-03: Análise e Visualização de Gastos
+- ✅ Dashboard com métricas em tempo real
+- ✅ Cálculos precisos de receitas/despesas
+
+### US-04: Gerenciamento de Metas de Gastos
+- ✅ Sistema de alertas por categoria
+- ✅ Indicadores visuais de status
+
+## 🧪 Testes Implementados
+
+### Estrutura Completa de Testes
+- **Validação**: Testes unitários para todas as validações
+- **Cálculos**: Verificação de métricas financeiras
+- **Hooks**: Testes de lógica de negócio
+- **Cenários**: Cobertura das User Stories
+- **Integração**: Testes E2E da aplicação
+
+### Cenários Cobertos
+- ✅ C03/US01: Descrição vazia (Negative)
+- ✅ C04/US01: Categoria inexistente (Negative)  
+- ✅ C05/US01: Estado do agregado (Happy Path)
+
+## 🚀 Como Executar
+
+```bash
+# Instalar dependências
+npm install
+
+# Executar testes
+npm run test
+
+# Executar aplicação
+npm run dev
+```
 
 ## Project info
 

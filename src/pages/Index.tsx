@@ -1,10 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useTransactions } from "@/hooks/useTransactions";
+import { useGoals } from "@/hooks/useGoals";
+import { mockCategories, mockTransactions, mockGoals } from "@/data/mockData";
+import { TransactionFormData } from "@/types";
 import { 
   Wallet, 
   TrendingUp, 
@@ -18,155 +22,39 @@ import {
   DollarSign
 } from 'lucide-react';
 
-// Tipos de dados
-interface Transaction {
-  id: string;
-  description: string;
-  value: number;
-  type: 'income' | 'expense';
-  category: string;
-  subcategory?: string;
-  date: string;
-}
-
-interface Category {
-  id: string;
-  name: string;
-  subcategories?: string[];
-}
-
-interface Goal {
-  id: string;
-  category: string;
-  limit: number;
-  current: number;
-  status: 'ok' | 'warning' | 'critical';
-}
-
-// Dados mock
-const mockCategories: Category[] = [
-  { id: '1', name: 'Alimentação', subcategories: ['Supermercado', 'Restaurantes', 'Delivery'] },
-  { id: '2', name: 'Transporte', subcategories: ['Combustível', 'Transporte Público', 'Uber/Taxi'] },
-  { id: '3', name: 'Moradia', subcategories: ['Aluguel', 'Condomínio', 'Energia', 'Água'] },
-  { id: '4', name: 'Lazer', subcategories: ['Cinema', 'Viagens', 'Hobbies'] },
-  { id: '5', name: 'Salário', subcategories: ['Salário Principal', 'Freelances', 'Bonificações'] },
-  { id: '6', name: 'Investimentos', subcategories: ['Dividendos', 'Vendas', 'Lucros'] },
-];
-
-const mockTransactions: Transaction[] = [
-  {
-    id: '1',
-    description: 'Salário Janeiro',
-    value: 5000,
-    type: 'income',
-    category: 'Salário',
-    subcategory: 'Salário Principal',
-    date: '2024-01-01'
-  },
-  {
-    id: '2',
-    description: 'Supermercado Extra',
-    value: -320.50,
-    type: 'expense',
-    category: 'Alimentação',
-    subcategory: 'Supermercado',
-    date: '2024-01-02'
-  },
-  {
-    id: '3',
-    description: 'Combustível',
-    value: -180.00,
-    type: 'expense',
-    category: 'Transporte',
-    subcategory: 'Combustível',
-    date: '2024-01-03'
-  },
-  {
-    id: '4',
-    description: 'Freelance',
-    value: 1200,
-    type: 'income',
-    category: 'Salário',
-    subcategory: 'Freelances',
-    date: '2024-01-04'
-  },
-  {
-    id: '5',
-    description: 'Aluguel',
-    value: -1500,
-    type: 'expense',
-    category: 'Moradia',
-    subcategory: 'Aluguel',
-    date: '2024-01-05'
-  }
-];
-
-const mockGoals: Goal[] = [
-  { id: '1', category: 'Alimentação', limit: 800, current: 320.50, status: 'ok' },
-  { id: '2', category: 'Transporte', limit: 400, current: 380, status: 'warning' },
-  { id: '3', category: 'Moradia', limit: 1600, current: 1500, status: 'ok' },
-  { id: '4', category: 'Lazer', limit: 300, current: 280, status: 'critical' },
-];
-
 const Index = () => {
-  const [transactions, setTransactions] = useState<Transaction[]>(mockTransactions);
-  const [goals, setGoals] = useState<Goal[]>(mockGoals);
-  const [formData, setFormData] = useState({
+  const { toast } = useToast();
+  const { 
+    transactions, 
+    metrics, 
+    addTransaction, 
+    removeTransaction 
+  } = useTransactions(mockTransactions, mockCategories);
+  
+  const { goals } = useGoals(mockGoals, transactions);
+  
+  const [formData, setFormData] = useState<TransactionFormData>({
     description: '',
     value: '',
-    type: 'expense' as 'income' | 'expense',
+    type: 'expense',
     category: '',
     subcategory: ''
   });
-  const { toast } = useToast();
 
-  // Cálculos das métricas
-  const metrics = useMemo(() => {
-    const income = transactions
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + t.value, 0);
-    
-    const expenses = transactions
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + Math.abs(t.value), 0);
-    
-    const balance = income - expenses;
-
-    return { income, expenses, balance };
-  }, [transactions]);
-
-  // Função para adicionar transação
+  // Função para adicionar transação com validações robustas
   const handleAddTransaction = () => {
-    if (!formData.description || !formData.value || !formData.category) {
+    const result = addTransaction(formData);
+    
+    if (!result.success) {
       toast({
-        title: "Erro",
-        description: "Preencha todos os campos obrigatórios",
+        title: "Erro de Validação",
+        description: result.errors.join(', '),
         variant: "destructive"
       });
       return;
     }
 
-    const value = parseFloat(formData.value);
-    if (value <= 0) {
-      toast({
-        title: "Erro",
-        description: "O valor deve ser maior que zero",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    const newTransaction: Transaction = {
-      id: Date.now().toString(),
-      description: formData.description,
-      value: formData.type === 'expense' ? -value : value,
-      type: formData.type,
-      category: formData.category,
-      subcategory: formData.subcategory,
-      date: new Date().toISOString().split('T')[0]
-    };
-
-    setTransactions(prev => [newTransaction, ...prev]);
+    // Limpar formulário apenas em caso de sucesso
     setFormData({
       description: '',
       value: '',
@@ -181,9 +69,19 @@ const Index = () => {
     });
   };
 
-  // Função para remover transação
+  // Função para remover transação com validações
   const handleRemoveTransaction = (id: string) => {
-    setTransactions(prev => prev.filter(t => t.id !== id));
+    const result = removeTransaction(id);
+    
+    if (!result.success) {
+      toast({
+        title: "Erro",
+        description: result.errors.join(', '),
+        variant: "destructive"
+      });
+      return;
+    }
+
     toast({
       title: "Transação removida",
       description: "A transação foi removida com sucesso.",
